@@ -190,7 +190,7 @@ class TerrainGenerator:
 
         # Generating height field based on perlin noise
         terrain_image = np.zeros((img_height, image_width), dtype=np.uint8)
-        for y in range(image_width):
+        for y in range(img_height):
             for x in range(image_width):
                 # Perlin noise
                 noise_value = noise.pnoise2(x / smooth,
@@ -198,7 +198,8 @@ class TerrainGenerator:
                                             octaves=perlin_octaves,
                                             persistence=perlin_persistence,
                                             lacunarity=perlin_lacunarity)
-                terrain_image[y, x] = int((noise_value + 1) / 2 * 255)
+                terrain_image[y, x] = int(
+                    np.clip((noise_value + 1) / 2 * 255, 0, 255))
 
         cv2.imwrite("../unitree_robots/" + ROBOT + "/" + output_hfield_image,
                     terrain_image)
@@ -229,6 +230,8 @@ class TerrainGenerator:
             invert_gray=False):
 
         input_image = cv2.imread(input_img)  # 替换为你的图像文件路径
+        if input_image is None:
+            raise FileNotFoundError(f"Failed to read heightfield image: {input_img}")
 
         width = int(input_image.shape[1] * image_scale[0])
         height = int(input_image.shape[0] * image_scale[1])
@@ -236,7 +239,7 @@ class TerrainGenerator:
                                    interpolation=cv2.INTER_AREA)
         terrain_image = cv2.cvtColor(resized_image, cv2.COLOR_BGR2GRAY)
         if invert_gray:
-            terrain_image = 255 - position
+            terrain_image = 255 - terrain_image
         cv2.imwrite("../unitree_robots/" + ROBOT + "/" + output_hfield_image,
                     terrain_image)
 
