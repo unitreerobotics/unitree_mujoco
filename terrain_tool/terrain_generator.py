@@ -99,7 +99,7 @@ class TerrainGenerator:
     def AddGeometry(self,
                position=[1.0, 0.0, 0.0],
                euler=[0.0, 0.0, 0.0], 
-               size=[0.1, 0.1],geo_type="box"):
+               size=[0.1, 0.1, 0.1], geo_type="box"):
         
         # geo_type supports "plane", "sphere", "capsule", "ellipsoid", "cylinder", "box"
         geo = xml_et.SubElement(self.worldbody, "geom")
