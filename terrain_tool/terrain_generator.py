@@ -118,12 +118,13 @@ class TerrainGenerator:
                   length=1.5,
                   stair_nums=10):
 
+        z_offset = init_pos[2] if len(init_pos) > 2 else 0.0
         local_pos = [0.0, 0.0, -0.5 * height]
         for i in range(stair_nums):
             local_pos[0] += width
             local_pos[2] += height
             x, y = rot2d(local_pos[0], local_pos[1], yaw)
-            self.AddBox([x + init_pos[0], y + init_pos[1], local_pos[2]],
+            self.AddBox([x + init_pos[0], y + init_pos[1], local_pos[2] + z_offset],
                         [0.0, 0.0, yaw], [width, length, height])
 
     def AddSuspendStairs(self,
@@ -135,12 +136,13 @@ class TerrainGenerator:
                          gap=0.1,
                          stair_nums=10):
 
+        z_offset = init_pos[2] if len(init_pos) > 2 else 0.0
         local_pos = [0.0, 0.0, -0.5 * height]
         for i in range(stair_nums):
             local_pos[0] += width
             local_pos[2] += height
             x, y = rot2d(local_pos[0], local_pos[1], yaw)
-            self.AddBox([x + init_pos[0], y + init_pos[1], local_pos[2]],
+            self.AddBox([x + init_pos[0], y + init_pos[1], local_pos[2] + z_offset],
                         [0.0, 0.0, yaw],
                         [width, length, abs(height - gap)])
 
