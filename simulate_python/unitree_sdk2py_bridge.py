@@ -39,22 +39,21 @@ class UnitreeSdk2Bridge:
 
         self.num_motor = self.mj_model.nu
         self.dim_motor_sensor = MOTOR_SENSOR_NUM * self.num_motor
-        self.have_imu = False
-        self.have_frame_sensor = False
         self.dt = self.mj_model.opt.timestep
         self.idl_type = (self.num_motor > NUM_MOTOR_IDL_GO) # 0: unitree_go, 1: unitree_hg
 
         self.joystick = None
 
-        # Check sensor
+        # Optional sensors can be absent or in a different order after the motors.
+        self._sensor_offsets = {}
         for i in range(self.dim_motor_sensor, self.mj_model.nsensor):
-            name = mujoco.mj_id2name(
-                self.mj_model, mujoco._enums.mjtObj.mjOBJ_SENSOR, i
-            )
-            if name == "imu_quat":
-                self.have_imu_ = True
-            if name == "frame_pos":
-                self.have_frame_sensor_ = True
+            name = mujoco.mj_id2name(self.mj_model, mujoco.mjtObj.mjOBJ_SENSOR, i)
+            if name:
+                self._sensor_offsets[name] = (
+                    int(self.mj_model.sensor_adr[i]), int(self.mj_model.sensor_dim[i])
+                )
+        self.have_imu = self.have_imu_ = "imu_quat" in self._sensor_offsets
+        self.have_frame_sensor = self.have_frame_sensor_ = "frame_pos" in self._sensor_offsets
 
         # Unitree sdk2 message
         self.low_state = LowState_default()
@@ -122,6 +121,15 @@ class UnitreeSdk2Bridge:
                     )
                 )
 
+    def _copy_sensor(self, name, target):
+        sensor = self._sensor_offsets.get(name)
+        if sensor is None:
+            return
+        offset, size = sensor
+        if size == len(target):
+            for i in range(size):
+                target[i] = self.mj_data.sensordata[offset + i]
+
     def PublishLowState(self):
         if self.mj_data != None:
             for i in range(self.num_motor):
@@ -133,40 +141,10 @@ class UnitreeSdk2Bridge:
                     i + 2 * self.num_motor
                 ]
 
-            if self.have_frame_sensor_:
-
-                self.low_state.imu_state.quaternion[0] = self.mj_data.sensordata[
-                    self.dim_motor_sensor + 0
-                ]
-                self.low_state.imu_state.quaternion[1] = self.mj_data.sensordata[
-                    self.dim_motor_sensor + 1
-                ]
-                self.low_state.imu_state.quaternion[2] = self.mj_data.sensordata[
-                    self.dim_motor_sensor + 2
-                ]
-                self.low_state.imu_state.quaternion[3] = self.mj_data.sensordata[
-                    self.dim_motor_sensor + 3
-                ]
-
-                self.low_state.imu_state.gyroscope[0] = self.mj_data.sensordata[
-                    self.dim_motor_sensor + 4
-                ]
-                self.low_state.imu_state.gyroscope[1] = self.mj_data.sensordata[
-                    self.dim_motor_sensor + 5
-                ]
-                self.low_state.imu_state.gyroscope[2] = self.mj_data.sensordata[
-                    self.dim_motor_sensor + 6
-                ]
-
-                self.low_state.imu_state.accelerometer[0] = self.mj_data.sensordata[
-                    self.dim_motor_sensor + 7
-                ]
-                self.low_state.imu_state.accelerometer[1] = self.mj_data.sensordata[
-                    self.dim_motor_sensor + 8
-                ]
-                self.low_state.imu_state.accelerometer[2] = self.mj_data.sensordata[
-                    self.dim_motor_sensor + 9
-                ]
+            imu = self.low_state.imu_state
+            self._copy_sensor("imu_quat", imu.quaternion)
+            self._copy_sensor("imu_gyro", imu.gyroscope)
+            self._copy_sensor("imu_acc", imu.accelerometer)
 
             if self.joystick != None:
                 pygame.event.get()
@@ -225,25 +203,8 @@ class UnitreeSdk2Bridge:
     def PublishHighState(self):
 
         if self.mj_data != None:
-            self.high_state.position[0] = self.mj_data.sensordata[
-                self.dim_motor_sensor + 10
-            ]
-            self.high_state.position[1] = self.mj_data.sensordata[
-                self.dim_motor_sensor + 11
-            ]
-            self.high_state.position[2] = self.mj_data.sensordata[
-                self.dim_motor_sensor + 12
-            ]
-
-            self.high_state.velocity[0] = self.mj_data.sensordata[
-                self.dim_motor_sensor + 13
-            ]
-            self.high_state.velocity[1] = self.mj_data.sensordata[
-                self.dim_motor_sensor + 14
-            ]
-            self.high_state.velocity[2] = self.mj_data.sensordata[
-                self.dim_motor_sensor + 15
-            ]
+            self._copy_sensor("frame_pos", self.high_state.position)
+            self._copy_sensor("frame_vel", self.high_state.velocity)
 
         self.high_state_puber.Write(self.high_state)
 
