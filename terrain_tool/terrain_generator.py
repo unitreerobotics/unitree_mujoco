@@ -1,3 +1,4 @@
+import os
 import xml.etree.ElementTree as xml_et
 import numpy as np
 import cv2
@@ -173,6 +174,24 @@ class TerrainGenerator:
                 pos = rot3d(local_pos, euler) + np.array(init_pos)
                 self.AddBox(pos, new_box_euler, new_box_size)
 
+    def _height_field_name(self, base, output_image):
+        def file_key(path):
+            return os.path.normcase(os.path.normpath(path))
+
+        names = set()
+        output = file_key("../" + output_image)
+        for field in self.asset.findall("hfield"):
+            if file_key(field.get("file", "")) == output:
+                raise ValueError(f"Choose a different output_hfield_image: {output_image} is already in use")
+            names.add(field.get("name"))
+
+        name = base
+        index = 2
+        while name in names:
+            name = f"{base}_{index}"
+            index += 1
+        return name
+
     def AddPerlinHeighField(
             self,
             position=[1.0, 0.0, 0.0],  # position
@@ -188,6 +207,7 @@ class TerrainGenerator:
             perlin_lacunarity=2.0,
             output_hfield_image="height_field.png"):
 
+        name = self._height_field_name("perlin_hfield", output_hfield_image)
         # Generating height field based on perlin noise
         terrain_image = np.zeros((img_height, image_width), dtype=np.uint8)
         for y in range(image_width):
@@ -204,14 +224,14 @@ class TerrainGenerator:
                     terrain_image)
 
         hfield = xml_et.SubElement(self.asset, "hfield")
-        hfield.attrib["name"] = "perlin_hfield"
+        hfield.attrib["name"] = name
         hfield.attrib["size"] = list_to_str(
             [size[0] / 2.0, size[1] / 2.0, height_scale, negative_height])
         hfield.attrib["file"] = "../" + output_hfield_image
 
         geo = xml_et.SubElement(self.worldbody, "geom")
         geo.attrib["type"] = "hfield"
-        geo.attrib["hfield"] = "perlin_hfield"
+        geo.attrib["hfield"] = name
         geo.attrib["pos"] = list_to_str(position)
         quat = euler_to_quat(euler[0], euler[1], euler[2])
         geo.attrib["quat"] = list_to_str(quat)
@@ -228,6 +248,7 @@ class TerrainGenerator:
             image_scale=[1.0, 1.0],  # reduce image resolution
             invert_gray=False):
 
+        name = self._height_field_name("image_hfield", output_hfield_image)
         input_image = cv2.imread(input_img)  # 替换为你的图像文件路径
 
         width = int(input_image.shape[1] * image_scale[0])
@@ -241,14 +262,14 @@ class TerrainGenerator:
                     terrain_image)
 
         hfield = xml_et.SubElement(self.asset, "hfield")
-        hfield.attrib["name"] = "image_hfield"
+        hfield.attrib["name"] = name
         hfield.attrib["size"] = list_to_str(
             [size[0] / 2.0, size[1] / 2.0, height_scale, negative_height])
         hfield.attrib["file"] = "../" + output_hfield_image
 
         geo = xml_et.SubElement(self.worldbody, "geom")
         geo.attrib["type"] = "hfield"
-        geo.attrib["hfield"] = "image_hfield"
+        geo.attrib["hfield"] = name
         geo.attrib["pos"] = list_to_str(position)
         quat = euler_to_quat(euler[0], euler[1], euler[2])
         geo.attrib["quat"] = list_to_str(quat)
