@@ -75,6 +75,12 @@ def list_to_str(vec):
     return " ".join(str(s) for s in vec)
 
 
+def _write_heightfield_image(filename, image):
+    path = "../unitree_robots/" + ROBOT + "/" + filename
+    if not cv2.imwrite(path, image):
+        raise OSError(f"Could not write height field image: {path}")
+
+
 class TerrainGenerator:
 
     def __init__(self) -> None:
@@ -200,8 +206,7 @@ class TerrainGenerator:
                                             lacunarity=perlin_lacunarity)
                 terrain_image[y, x] = int((noise_value + 1) / 2 * 255)
 
-        cv2.imwrite("../unitree_robots/" + ROBOT + "/" + output_hfield_image,
-                    terrain_image)
+        _write_heightfield_image(output_hfield_image, terrain_image)
 
         hfield = xml_et.SubElement(self.asset, "hfield")
         hfield.attrib["name"] = "perlin_hfield"
@@ -228,7 +233,9 @@ class TerrainGenerator:
             image_scale=[1.0, 1.0],  # reduce image resolution
             invert_gray=False):
 
-        input_image = cv2.imread(input_img)  # 替换为你的图像文件路径
+        input_image = cv2.imread(input_img)
+        if input_image is None:
+            raise OSError(f"Could not read height field image: {input_img}")
 
         width = int(input_image.shape[1] * image_scale[0])
         height = int(input_image.shape[0] * image_scale[1])
@@ -237,8 +244,7 @@ class TerrainGenerator:
         terrain_image = cv2.cvtColor(resized_image, cv2.COLOR_BGR2GRAY)
         if invert_gray:
             terrain_image = 255 - position
-        cv2.imwrite("../unitree_robots/" + ROBOT + "/" + output_hfield_image,
-                    terrain_image)
+        _write_heightfield_image(output_hfield_image, terrain_image)
 
         hfield = xml_et.SubElement(self.asset, "hfield")
         hfield.attrib["name"] = "image_hfield"
