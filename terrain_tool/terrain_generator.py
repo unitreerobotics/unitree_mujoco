@@ -159,7 +159,8 @@ class TerrainGenerator:
         new_separation = np.array(separation) + np.array(
             separation_rand) * np.random.uniform(-1.0, 1.0, 2)
         for i in range(nums[0]):
-            local_pos[0] += new_separation[0]
+            if i > 0:
+                local_pos[0] += new_separation[0]
             local_pos[1] = 0.0
             for j in range(nums[1]):
                 new_box_size = np.array(box_size) + np.array(
@@ -169,7 +170,8 @@ class TerrainGenerator:
                 new_separation = np.array(separation) + np.array(
                     separation_rand) * np.random.uniform(-1.0, 1.0, 2)
 
-                local_pos[1] += new_separation[1]
+                if j > 0:
+                    local_pos[1] += new_separation[1]
                 pos = rot3d(local_pos, euler) + np.array(init_pos)
                 self.AddBox(pos, new_box_euler, new_box_size)
 
